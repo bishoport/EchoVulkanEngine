@@ -1,74 +1,96 @@
-#pragma once
+ï»¿#pragma once
 
-// ============================================================
-// Application.h
-// Clase principal de la aplicación.
-// Aquí declaramos la estructura general de nuestro programa:
-// - Crear ventana
-// - Crear instancia de Vulkan
-// - Ejecutar el bucle principal
-// - Liberar recursos al cerrar
-// ============================================================
-
-// GLFW se incluirá junto con Vulkan.
-// La macro GLFW_INCLUDE_VULKAN hace que GLFW incluya vulkan.h por nosotros.
-#define GLFW_INCLUDE_VULKAN
-#include <GLFW/glfw3.h>
-
+#include <memory>
 #include <string>
+#include <vector>
+#include <vulkan/vulkan_raii.hpp>
 
+#include "window.h"
+#include "engine_device.h"
+#include "SwapChain.h"
+#include "Pipeline.h"
+
+// Application coordina el ciclo de vida completo del ejemplo:
+// ventana -> contexto Vulkan -> recursos de render -> frame loop.
+//
+// Si vienes de OpenGL, esta clase ocupa el lugar del programa principal
+// que antes inicializaba GLFW/GLAD, configuraba el estado global y hacia swap
+// de buffers. La diferencia es que aqui esas responsabilidades se reparten en
+// objetos explicitos y en un orden mucho mas estricto.
 class Application
 {
 public:
-    // Constructor / destructor
     Application();
     ~Application();
 
-    // Método principal de ejecución de la app.
+    Application(const Application&) = delete;
+    Application& operator=(const Application&) = delete;
+
+    Application(Application&&) = delete;
+    Application& operator=(Application&&) = delete;
+
     void Run();
 
 private:
-    // ========================================================
-    // Métodos internos de ciclo de vida
-    // ========================================================
-
-    // Inicializa todos los sistemas necesarios al arrancar.
     void Init();
-
-    // Bucle principal de la aplicación.
     void MainLoop();
-
-    // Libera todos los recursos antes de cerrar.
     void Cleanup();
 
-    // ========================================================
-    // Métodos de inicialización por subsistemas
-    // ========================================================
-
-    // Inicializa GLFW y crea la ventana.
     void InitWindow();
-
-    // Inicializa los elementos básicos de Vulkan.
     void InitVulkan();
+    void CreateRenderResources();
 
-    // Crea la instancia de Vulkan.
-    void CreateInstance();
+    void CreateCommandBuffers();
+    void RecordCommandBuffer(const vk::raii::CommandBuffer& commandBuffer, uint32_t imageIndex);
+    void TransitionSwapChainImageLayout(
+        const vk::raii::CommandBuffer& commandBuffer,
+        uint32_t imageIndex,
+        vk::ImageLayout oldLayout,
+        vk::ImageLayout newLayout,
+        vk::AccessFlags srcAccessMask,
+        vk::AccessFlags dstAccessMask,
+        vk::PipelineStageFlags srcStageMask,
+        vk::PipelineStageFlags dstStageMask);
+    void CreateSyncObjects();
+    void DestroySyncObjects();
+    void DestroyCommandBuffers();
+
+    void WaitForCurrentFrame();
+    bool AcquireNextSwapChainImage(uint32_t& imageIndex);
+    void WaitForImageInFlight(uint32_t imageIndex);
+    void RecordCommandBufferForImage(uint32_t imageIndex);
+    void SubmitCommandBuffer(uint32_t imageIndex);
+    bool PresentImage(uint32_t imageIndex);
+
+    void DrawFrame();
 
 private:
-    // ========================================================
-    // Datos de la aplicación
-    // ========================================================
+    static constexpr uint32_t WINDOW_WIDTH = 1280;
+    static constexpr uint32_t WINDOW_HEIGHT = 720;
+    static constexpr int MAX_FRAMES_IN_FLIGHT = 2;
 
-    // Tamaño inicial de la ventana.
-    const uint32_t m_WindowWidth = 1280;
-    const uint32_t m_WindowHeight = 720;
+    const std::string WINDOW_TITLE = "Echo Vulkan Engine";
 
-    // Título de la ventana.
-    const std::string m_WindowTitle = "Aprendiendo Vulkan";
+    std::unique_ptr<Window> m_Window = nullptr;
+    std::unique_ptr<EngineDevice> m_Device = nullptr;
+    std::unique_ptr<SwapChain> m_SwapChain = nullptr;
+    std::unique_ptr<Pipeline> m_Pipeline = nullptr;
 
-    // Puntero a la ventana creada por GLFW.
-    GLFWwindow* m_Window = nullptr;
+    std::vector<vk::raii::CommandBuffer> m_CommandBuffers;
+    std::vector<vk::ImageLayout> m_SwapChainImageLayouts;
 
-    // Instancia principal de Vulkan.
-    VkInstance m_Instance = VK_NULL_HANDLE;
+    // Semaforos que indican: "la imagen de swapchain ya esta disponible".
+    std::vector<vk::raii::Semaphore> m_ImageAvailableSemaphores;
+
+    // Semaforos que indican: "la GPU ya termino de renderizar esta imagen".
+    // Van por imagen de swapchain para no reutilizar una imagen aun ocupada.
+    std::vector<vk::raii::Semaphore> m_RenderFinishedSemaphores;
+
+    // Fences para limitar cuantos frames puede preparar la CPU por delante.
+    std::vector<vk::raii::Fence> m_InFlightFences;
+
+    // Que frame/fence esta usando actualmente cada imagen de swapchain.
+    std::vector<VkFence> m_ImagesInFlight;
+
+    size_t m_CurrentFrame = 0;
 };

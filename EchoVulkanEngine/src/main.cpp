@@ -1,18 +1,15 @@
-// ============================================================
-// main.cpp
-// Punto de entrada del programa.
-// Aquí mantenemos el arranque lo más limpio posible.
-// ============================================================
-
 #include "Application.h"
 
-#include <iostream>
 #include <exception>
+#include <iostream>
 
 int main()
 {
     try
     {
+        // En OpenGL aqui solias crear la ventana, inicializar GL y entrar en el
+        // bucle principal. Application hace ese trabajo de forma explicita para
+        // el stack Vulkan de este ejemplo.
         Application app;
         app.Run();
     }
