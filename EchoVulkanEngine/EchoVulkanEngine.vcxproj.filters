@@ -39,6 +39,9 @@
     <ClCompile Include="src\Framebuffers.cpp">
       <Filter>Archivos de origen</Filter>
     </ClCompile>
+    <ClCompile Include="src\GltfMeshLoader.cpp">
+      <Filter>Archivos de origen</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\Application.h">
@@ -65,8 +68,20 @@
     <ClInclude Include="include\VulkanEngineConfig.h">
       <Filter>Archivos de encabezado</Filter>
     </ClInclude>
+    <ClInclude Include="include\GltfMeshLoader.h">
+      <Filter>Archivos de encabezado</Filter>
+    </ClInclude>
+    <ClInclude Include="include\SceneData.h">
+      <Filter>Archivos de encabezado</Filter>
+    </ClInclude>
+    <ClInclude Include="include\Vertex.h">
+      <Filter>Archivos de encabezado</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <None Include="Assets\Cube.glb">
+      <Filter>Archivos de recursos</Filter>
+    </None>
     <None Include="shaders\09_shader_base.slang">
       <Filter>Archivos de recursos</Filter>
     </None>

@@ -17,13 +17,15 @@ namespace
         };
     }
 
-    vk::PipelineVertexInputStateCreateInfo CreateEmptyVertexInputState()
+    vk::PipelineVertexInputStateCreateInfo CreateVertexInputState(
+        const vk::VertexInputBindingDescription& bindingDescription,
+        const std::array<vk::VertexInputAttributeDescription, 2>& attributeDescriptions)
     {
         return vk::PipelineVertexInputStateCreateInfo{
-            .vertexBindingDescriptionCount = 0,
-            .pVertexBindingDescriptions = nullptr,
-            .vertexAttributeDescriptionCount = 0,
-            .pVertexAttributeDescriptions = nullptr
+            .vertexBindingDescriptionCount = 1,
+            .pVertexBindingDescriptions = &bindingDescription,
+            .vertexAttributeDescriptionCount = static_cast<uint32_t>(attributeDescriptions.size()),
+            .pVertexAttributeDescriptions = attributeDescriptions.data()
         };
     }
 
@@ -56,6 +58,17 @@ namespace
         };
     }
 
+    vk::PipelineDepthStencilStateCreateInfo CreateDepthStencilState()
+    {
+        return vk::PipelineDepthStencilStateCreateInfo{
+            .depthTestEnable = VK_TRUE,
+            .depthWriteEnable = VK_TRUE,
+            .depthCompareOp = vk::CompareOp::eLess,
+            .depthBoundsTestEnable = VK_FALSE,
+            .stencilTestEnable = VK_FALSE
+        };
+    }
+
     vk::PipelineColorBlendAttachmentState CreateColorBlendAttachmentState()
     {
         return vk::PipelineColorBlendAttachmentState{
@@ -84,6 +97,11 @@ namespace
         return colorBlending;
     }
 }
+
+
+
+
+
 
 Pipeline::Pipeline(
     EngineDevice& device,
@@ -129,11 +147,17 @@ vk::raii::ShaderModule Pipeline::CreateShaderModule(const std::vector<char>& cod
 
 void Pipeline::CreatePipelineLayout()
 {
+    const vk::PushConstantRange pushConstantRange{
+        .stageFlags = vk::ShaderStageFlagBits::eVertex,
+        .offset = 0,
+        .size = sizeof(PushConstantData)
+    };
+
     const vk::PipelineLayoutCreateInfo pipelineLayoutInfo{
         .setLayoutCount = 0,
         .pSetLayouts = nullptr,
-        .pushConstantRangeCount = 0,
-        .pPushConstantRanges = nullptr
+        .pushConstantRangeCount = 1,
+        .pPushConstantRanges = &pushConstantRange
     };
 
     pipelineLayout = vk::raii::PipelineLayout(m_Device.GetDevice(), pipelineLayoutInfo);
@@ -159,9 +183,11 @@ void Pipeline::CreateGraphicsPipeline(
         fragShaderStageInfo
     };
 
-    // Esta pipeline no consume vertex buffers. El vertex shader genera los
-    // vertices a partir de gl_VertexIndex.
-    vk::PipelineVertexInputStateCreateInfo vertexInputInfo = CreateEmptyVertexInputState();
+    // La pipeline conoce ahora el layout del vertex buffer: posicion + color.
+    const vk::VertexInputBindingDescription bindingDescription = Vertex::GetBindingDescription();
+    const auto attributeDescriptions = Vertex::GetAttributeDescriptions();
+    vk::PipelineVertexInputStateCreateInfo vertexInputInfo =
+        CreateVertexInputState(bindingDescription, attributeDescriptions);
     vk::PipelineInputAssemblyStateCreateInfo inputAssembly = CreateTriangleInputAssemblyState();
 
     const vk::PipelineViewportStateCreateInfo viewportState{
@@ -179,6 +205,7 @@ void Pipeline::CreateGraphicsPipeline(
     // - colorBlending: mezcla del color final en el attachment
     vk::PipelineRasterizationStateCreateInfo rasterizer = CreateRasterizationState();
     vk::PipelineMultisampleStateCreateInfo multisampling = CreateMultisampleState();
+    vk::PipelineDepthStencilStateCreateInfo depthStencilState = CreateDepthStencilState();
     vk::PipelineColorBlendAttachmentState colorBlendAttachment = CreateColorBlendAttachmentState();
     vk::PipelineColorBlendStateCreateInfo colorBlending = CreateColorBlendState(colorBlendAttachment);
     const vk::DynamicState dynamicStates[] = {
@@ -190,11 +217,13 @@ void Pipeline::CreateGraphicsPipeline(
         .pDynamicStates = dynamicStates
     };
     const vk::Format colorAttachmentFormat = static_cast<vk::Format>(m_SwapChain.GetSwapChainImageFormat());
+    const vk::Format depthAttachmentFormat = static_cast<vk::Format>(m_SwapChain.GetDepthFormat());
     const vk::PipelineRenderingCreateInfo renderingInfo{
         // Dynamic rendering necesita saber de antemano el formato del
         // attachment de color, aunque ya no exista un RenderPass clasico.
         .colorAttachmentCount = 1,
-        .pColorAttachmentFormats = &colorAttachmentFormat
+        .pColorAttachmentFormats = &colorAttachmentFormat,
+        .depthAttachmentFormat = depthAttachmentFormat
     };
 
     const vk::GraphicsPipelineCreateInfo pipelineInfo{
@@ -206,7 +235,7 @@ void Pipeline::CreateGraphicsPipeline(
         .pViewportState = &viewportState,
         .pRasterizationState = &rasterizer,
         .pMultisampleState = &multisampling,
-        .pDepthStencilState = nullptr,
+        .pDepthStencilState = &depthStencilState,
         .pColorBlendState = &colorBlending,
         .pDynamicState = &dynamicState,
         .layout = *pipelineLayout,

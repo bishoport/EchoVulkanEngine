@@ -39,6 +39,10 @@ private:
     void InitWindow();
     void InitVulkan();
     void CreateRenderResources();
+    void LoadMeshData();
+    void CreateGeometryBuffers();
+    void CreateVertexBuffer();
+    void CreateIndexBuffer();
 
     void CreateCommandBuffers();
     void RecordCommandBuffer(const vk::raii::CommandBuffer& commandBuffer, uint32_t imageIndex);
@@ -54,6 +58,7 @@ private:
     void CreateSyncObjects();
     void DestroySyncObjects();
     void DestroyCommandBuffers();
+    void DestroyGeometryBuffers();
 
     void WaitForCurrentFrame();
     bool AcquireNextSwapChainImage(uint32_t& imageIndex);
@@ -78,6 +83,12 @@ private:
 
     std::vector<vk::raii::CommandBuffer> m_CommandBuffers;
     std::vector<vk::ImageLayout> m_SwapChainImageLayouts;
+    std::vector<Vertex> m_MeshVertices;
+    std::vector<uint32_t> m_MeshIndices;
+    VkBuffer m_VertexBuffer = VK_NULL_HANDLE;
+    VkDeviceMemory m_VertexBufferMemory = VK_NULL_HANDLE;
+    VkBuffer m_IndexBuffer = VK_NULL_HANDLE;
+    VkDeviceMemory m_IndexBufferMemory = VK_NULL_HANDLE;
 
     // Semaforos que indican: "la imagen de swapchain ya esta disponible".
     std::vector<vk::raii::Semaphore> m_ImageAvailableSemaphores;

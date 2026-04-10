@@ -1,33 +1,34 @@
-static float2 positions[3] = float2[](
-    float2(0.0, -0.5),
-    float2(0.5, 0.5),
-    float2(-0.5, 0.5)
-);
+struct PushConstants
+{
+    float4x4 modelViewProjection;
+};
 
-static float3 colors[3] = float3[](
-    float3(1.0, 0.0, 0.0),
-    float3(0.0, 1.0, 0.0),
-    float3(0.0, 0.0, 1.0)
-);
+[[vk::push_constant]]
+ConstantBuffer<PushConstants> pushConstants;
+
+struct VertexInput
+{
+    [[vk::location(0)]] float3 position : POSITION;
+    [[vk::location(1)]] float3 color : COLOR;
+};
 
 struct VertexOutput
 {
-    float3 color;
-    float4 sv_position : SV_Position;
+    [[vk::location(0)]] float3 color : COLOR;
+    float4 position : SV_Position;
 };
 
 [shader("vertex")]
-VertexOutput vertMain(uint vid : SV_VertexID)
+VertexOutput vertMain(VertexInput input)
 {
     VertexOutput output;
-    output.sv_position = float4(positions[vid], 0.0, 1.0);
-    output.color = colors[vid];
+    output.position = mul(pushConstants.modelViewProjection, float4(input.position, 1.0));
+    output.color = input.color;
     return output;
 }
 
 [shader("fragment")]
 float4 fragMain(VertexOutput inVert) : SV_Target
 {
-    float3 color = inVert.color;
-    return float4(color, 1.0);
+    return float4(inVert.color, 1.0);
 }

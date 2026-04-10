@@ -156,6 +156,7 @@
     <ClCompile Include="src\Application.cpp" />
     <ClCompile Include="src\engine_device.cpp" />
     <ClCompile Include="src\Framebuffers.cpp" />
+    <ClCompile Include="src\GltfMeshLoader.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\Pipeline.cpp" />
     <ClCompile Include="src\RenderPass.cpp" />
@@ -166,13 +167,17 @@
     <ClInclude Include="include\Application.h" />
     <ClInclude Include="include\engine_device.h" />
     <ClInclude Include="include\Framebuffers.h" />
+    <ClInclude Include="include\GltfMeshLoader.h" />
     <ClInclude Include="include\Pipeline.h" />
     <ClInclude Include="include\RenderPass.h" />
+    <ClInclude Include="include\SceneData.h" />
     <ClInclude Include="include\SwapChain.h" />
     <ClInclude Include="include\VulkanEngineConfig.h" />
+    <ClInclude Include="include\Vertex.h" />
     <ClInclude Include="include\window.h" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Assets\Cube.glb" />
     <None Include="shaders\09_shader_base.slang" />
     <None Include="docs\Vulkan_from_OpenGL.md" />
   </ItemGroup>

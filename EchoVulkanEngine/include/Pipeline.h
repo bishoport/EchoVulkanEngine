@@ -1,7 +1,9 @@
-﻿#pragma once
+#pragma once
 
 #include "engine_device.h"
+#include "SceneData.h"
 #include "SwapChain.h"
+#include "Vertex.h"
 
 #include <string>
 #include <vector>
